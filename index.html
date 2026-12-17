@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comforter Praise Band — Personalise Your Flyer</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#071426;color:#fff;font:16px system-ui,Arial,sans-serif}
+header{padding:18px 16px 10px;text-align:center}h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#cbd5e1;font-size:14px}
+main{max-width:850px;margin:auto;padding:12px}
+.panel{background:#10243b;border:1px solid #29435f;border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-weight:650;margin:12px 0 6px}input[type=text],textarea{width:100%;padding:12px;border-radius:9px;border:1px solid #52708e;background:#07182b;color:white;font:inherit}
+textarea{min-height:76px;resize:vertical}input[type=file]{width:100%;padding:10px;background:#07182b;border-radius:9px}
+small,.hint{color:#c1d0df;font-size:13px}.preview{background:#030a12;border-radius:12px;padding:8px;text-align:center}
+canvas{display:block;width:100%;height:auto;border-radius:5px;touch-action:pan-y}
+button{border:0;border-radius:10px;padding:13px 16px;font-weight:750;font-size:15px;margin:7px 5px 0 0;background:#f5b51b;color:#161616}
+button.secondary{background:#29435f;color:white}button:disabled{opacity:.45}
+.actions{display:flex;flex-wrap:wrap;gap:5px}.zoomrow{display:flex;align-items:center;gap:10px}.zoomrow input{flex:1}
+footer{text-align:center;color:#a9bacb;font-size:12px;padding:18px}
+</style>
+</head>
+<body>
+<header><h1>Comforter Praise Band Flyer Personaliser</h1><p>Add your photograph and personal message, then download or share.</p></header>
+<main>
+<section class="panel">
+ <label for="photo">1. Upload your photograph</label>
+ <input id="photo" type="file" accept="image/*">
+ <p class="hint">Your picture will appear in the large space directly below “COMFORTER PRAISE BAND PRESENTS” and above “MUSIC CONCERT”. Drag the picture inside the preview to reposition it.</p>
+ <label for="name">2. Your full name</label><input id="name" type="text" maxlength="55" placeholder="Enter your full name">
+ <label for="message">3. Personal message / greeting</label><textarea id="message" maxlength="120" placeholder="Write your personal greeting or declaration"></textarea>
+ <label>4. Adjust photograph size</label><div class="zoomrow"><span class="hint">Zoom</span><input id="zoom" type="range" min="1" max="3" step=".01" value="1"><span id="zoomval" class="hint">1.00×</span></div>
+ <p class="hint">Tip: Use a clear portrait photo. The original flyer artwork remains the background.</p>
+</section>
+<section class="panel">
+ <h2 style="font-size:18px;margin:0 0 10px">Live preview</h2>
+ <div class="preview"><canvas id="canvas" width="1025" height="1536" aria-label="Personalised flyer preview"></canvas></div>
+ <div class="actions">
+  <button id="png">Download PNG</button><button id="jpg" class="secondary">Download JPG</button><button id="share" class="secondary">Share flyer</button>
+ </div>
+</section>
+<footer>Personalisation happens on your device. Your photograph and message are not uploaded to this website.</footer>
+</main>
+<script>
+const W=1025,H=1536, frame={x:92,y:132,w:841,h:202};
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+const bg=new Image();bg.src='master-flyer.png';
+let portrait=null, zoom=1, offsetX=0,offsetY=0,dragging=false,lastX=0,lastY=0;
+const photo=document.getElementById('photo'),nameInput=document.getElementById('name'),msgInput=document.getElementById('message'),zoomInput=document.getElementById('zoom');
+function fit(){if(!portrait)return;let s=Math.max(frame.w/portrait.width,frame.h/portrait.height)*zoom;return {w:portrait.width*s,h:portrait.height*s};}
+function draw(){
+ ctx.clearRect(0,0,W,H);if(bg.complete&&bg.naturalWidth)ctx.drawImage(bg,0,0,W,H);
+ if(portrait){
+  ctx.save();ctx.beginPath();ctx.rect(frame.x,frame.y,frame.w,frame.h);ctx.clip();
+  const d=fit(),cx=frame.x+(frame.w-d.w)/2+offsetX,cy=frame.y+(frame.h-d.h)/2+offsetY;
+  ctx.drawImage(portrait,cx,cy,d.w,d.h);
+  // dark lower strip keeps personal details readable while keeping photo large
+  const gh=58,gy=frame.y+frame.h-gh;
+  const grad=ctx.createLinearGradient(0,gy,0,frame.y+frame.h);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(.28,'rgba(0,0,0,.72)');grad.addColorStop(1,'rgba(0,0,0,.86)');
+  ctx.fillStyle=grad;ctx.fillRect(frame.x,gy,frame.w,gh);
+  const nm=nameInput.value.trim(),msg=msgInput.value.trim();
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=4;
+  if(nm){ctx.font='bold 28px Arial';ctx.fillText(nm,frame.x+frame.w/2,frame.y+frame.h-29,frame.w-28);}
+  if(msg){ctx.font='italic 19px Arial';ctx.fillText(msg,frame.x+frame.w/2,frame.y+frame.h-7,frame.w-28);}
+  ctx.restore();
+ } else {
+  // Clear visual guide in the exact reserved picture space
+  ctx.save();ctx.setLineDash([12,8]);ctx.lineWidth=4;ctx.strokeStyle='rgba(255,205,55,.95)';ctx.strokeRect(frame.x,frame.y,frame.w,frame.h);
+  ctx.fillStyle='rgba(2,15,35,.58)';ctx.fillRect(frame.x,frame.y,frame.w,frame.h);
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 32px Arial';ctx.fillText('YOUR PHOTO GOES HERE',W/2,frame.y+88);
+  ctx.font='22px Arial';ctx.fillText('Upload a photograph to personalise this flyer',W/2,frame.y+130);
+  ctx.restore();
+ }
+}
+bg.onload=draw;
+photo.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{portrait=im;zoom=1;offsetX=offsetY=0;zoomInput.value=1;document.getElementById('zoomval').textContent='1.00×';draw();URL.revokeObjectURL(u)};im.src=u;});
+[nameInput,msgInput].forEach(el=>el.addEventListener('input',draw));
+zoomInput.addEventListener('input',()=>{zoom=Number(zoomInput.value);document.getElementById('zoomval').textContent=zoom.toFixed(2)+'×';draw()});
+function pos(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+canvas.addEventListener('pointerdown',e=>{if(!portrait)return;const p=pos(e);if(p.x>=frame.x&&p.x<=frame.x+frame.w&&p.y>=frame.y&&p.y<=frame.y+frame.h){dragging=true;lastX=p.x;lastY=p.y;canvas.setPointerCapture(e.pointerId);}});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=pos(e);offsetX+=p.x-lastX;offsetY+=p.y-lastY;lastX=p.x;lastY=p.y;draw()});
+canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+function download(type){const a=document.createElement('a');a.download='comforter-personalised-flyer.'+(type==='image/jpeg'?'jpg':'png');a.href=canvas.toDataURL(type,type==='image/jpeg'?.95:undefined);a.click();}
+document.getElementById('png').onclick=()=>download('image/png');
+document.getElementById('jpg').onclick=()=>download('image/jpeg');
+document.getElementById('share').onclick=async()=>{canvas.toBlob(async blob=>{if(!blob)return;const file=new File([blob],'comforter-personalised-flyer.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My Comforter Praise Band Flyer'});}catch(e){}}else{download('image/png');alert('Your flyer has been downloaded. You can now attach it to WhatsApp, Facebook or Instagram.');}},'image/png');};
+draw();
+</script>
+</body></html>
